@@ -225,3 +225,21 @@ def test_group_name_validation(admin_session):
         admin_session.set_group("valid_group_name", new_name="private")
     admin_session.set_group("valid_group_name", new_name="valid_group_name_2")
     admin_session.remove_group("valid_group_name_2")
+
+
+def test_session_token_lifetime(typical_session):
+    # Lifetime is set by the session_timeout option (24 hours by default)
+    expected_lifetime = int(os.environ.get("MWDB_SESSION_TIMEOUT", 24 * 3600))
+
+    def token_lifetime(token):
+        claims = jwt.decode(token, options={"verify_signature": False})
+        return claims["exp"] - claims["iat"]
+
+    session = MwdbTest()
+    login = typical_session.userinfo["login"]
+    token = session.login_as(login, login)["token"]
+    assert token_lifetime(token) == expected_lifetime
+
+    # Refreshed session tokens have the same lifetime
+    refreshed_token = session.request("POST", "/auth/refresh")["token"]
+    assert token_lifetime(refreshed_token) == expected_lifetime

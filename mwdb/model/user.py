@@ -10,6 +10,7 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from mwdb.core.auth import AuthScope, generate_token, verify_token
 from mwdb.core.capabilities import Capabilities
+from mwdb.core.config import app_config
 
 from . import db
 from .group import Group, Member
@@ -196,7 +197,7 @@ class User(db.Model):
         return self._generate_token(
             ["password_ver", "identity_ver"],
             scope=AuthScope.session,
-            expiration=24 * 3600,
+            expiration=app_config.mwdb.session_timeout,
             provider=provider,
         )
 

@@ -16,6 +16,13 @@ def list_of_str(v: str) -> List[str]:
     return [el.strip() for el in v.split(",") if el.strip()]
 
 
+def positive_int(v: str) -> int:
+    value = int(v)
+    if value <= 0:
+        raise ValueError(f"Value must be a positive integer, got {value}")
+    return value
+
+
 def path(v: str) -> str:
     if not v:
         raise ValueError("Path can't be empty")
@@ -64,6 +71,8 @@ class MWDBConfig(Config):
     flask_config_file = key(cast=path, required=False)
     # Axios request timeout
     request_timeout = key(cast=int, required=False, default=20000)
+    # Lifetime of session tokens issued on login, in seconds (default: 24 hours)
+    session_timeout = key(cast=positive_int, required=False, default=24 * 3600)
     # Which storage provider to use (options: disk or s3)
     storage_provider = key(
         cast=storage_provider_from_str, required=False, default=StorageProviderType.DISK

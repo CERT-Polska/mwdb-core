@@ -291,6 +291,7 @@ Basic settings:
 * ``file_upload_timeout`` (integer) - File upload process will be terminated if it takes more than this parameter value in milliseconds. Default value is 60000 ms.
 * ``statement_timeout`` (integer) - Database statement_timeout parameter. Database server aborts any statement that takes more than the specified number of milliseconds.
 * ``request_timeout`` (integer) - HTTP request will be terminated if it takes more than this parameter value in milliseconds. Default value is 20000 ms.
+* ``session_timeout`` (integer) - Lifetime of a session token issued on login, in seconds. Default value is 86400 (24 hours). The web application refreshes the session token every 60 seconds while it is open, so this value effectively sets how long a session stays valid after the web application was closed. API keys are not affected.
 * ``instance_name`` - (string) - custom name for local MWDB instance. Default value is "mwdb".
 
 

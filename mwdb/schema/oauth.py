@@ -14,10 +14,18 @@ class OpenIDProviderCreateRequestSchema(Schema):
     logout_endpoint = fields.Str(required=False, allow_none=True)
     requires_approval = fields.Bool(required=False, allow_none=False, missing=False)
     oidc_groups_management_mode = fields.Enum(
-        OpenIDGroupManagementMode, required=False, by_value=True, allow_none=True
+        OpenIDGroupManagementMode,
+        required=False,
+        by_value=True,
+        allow_none=True,
+        missing=OpenIDGroupManagementMode.NONE,
     )
-    oidc_groups_match_pattern = fields.Str(required=False, allow_none=True)
-    oidc_groups_replace_pattern = fields.Str(required=False, allow_none=True)
+    oidc_groups_match_pattern = fields.Str(
+        required=False, allow_none=True, missing=None
+    )
+    oidc_groups_replace_pattern = fields.Str(
+        required=False, allow_none=True, missing=None
+    )
 
 
 class OpenIDProviderItemResponseSchema(OpenIDProviderCreateRequestSchema):
@@ -33,8 +41,10 @@ class OpenIDProviderUpdateRequestSchema(Schema):
     userinfo_endpoint = fields.Str(missing=None)
     jwks_endpoint = fields.Str(missing=None)
     logout_endpoint = fields.Str(missing=None)
-    requires_approval = fields.Bool(missing=False)
-    oidc_groups_management_mode = fields.Enum(OpenIDGroupManagementMode, missing=None)
+    requires_approval = fields.Bool(missing=None)
+    oidc_groups_management_mode = fields.Enum(
+        OpenIDGroupManagementMode, by_value=True, missing=None
+    )
     oidc_groups_match_pattern = fields.Str(missing=None)
     oidc_groups_replace_pattern = fields.Str(missing=None)
 

@@ -8,7 +8,13 @@ from sqlalchemy import and_
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm.exc import NoResultFound
 
-from mwdb.core.auth import AuthScope, generate_token, verify_token
+from mwdb.core.auth import (
+    PASSWORD_HASH_ROUNDS,
+    AuthScope,
+    dummy_password_check,
+    generate_token,
+    verify_token,
+)
 from mwdb.core.capabilities import Capabilities
 from mwdb.core.config import app_config
 
@@ -111,7 +117,7 @@ class User(db.Model):
 
     def set_password(self, password):
         self.password_hash = bcrypt.hashpw(
-            password.encode("utf-8"), bcrypt.gensalt(12)
+            password.encode("utf-8"), bcrypt.gensalt(PASSWORD_HASH_ROUNDS)
         ).decode("utf-8")
         self.password_ver = os.urandom(8).hex()
         self.set_password_on = datetime.now(timezone.utc)
@@ -122,10 +128,33 @@ class User(db.Model):
 
     def verify_password(self, password):
         if self.password_hash is None:
+            # Burn one bcrypt check to keep the timing identical
+            # to a real comparison (timing-based user enumeration)
+            dummy_password_check(password)
             return False
         return bcrypt.checkpw(
             password.encode("utf-8"), self.password_hash.encode("utf-8")
         )
+
+    @staticmethod
+    def authenticate(login, password):
+        """
+        Look up user by login and verify the provided password.
+
+        Performs exactly one bcrypt comparison regardless of the outcome
+        (against a dummy hash when the user doesn't exist or has no password
+        set), so the response time doesn't reveal whether the user exists.
+
+        Returns the user object or None if the credentials are rejected.
+        """
+        try:
+            user_obj = User.query.filter(User.login == login).one()
+        except NoResultFound:
+            dummy_password_check(password)
+            return None
+        if not user_obj.verify_password(password):
+            return None
+        return user_obj
 
     @staticmethod
     def create(

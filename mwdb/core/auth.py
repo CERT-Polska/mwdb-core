@@ -2,9 +2,29 @@ import datetime
 from enum import Enum
 from typing import Any, Set
 
+import bcrypt
 import jwt
 
 from mwdb.core.config import app_config
+
+# Cost factor used for password hashing; the dummy hash below must match it
+PASSWORD_HASH_ROUNDS = 12
+
+# Password hash used when there is no real hash to compare against
+# (non-existent user or user without a password set). Ensures that a failed
+# login attempt always costs exactly one bcrypt check, so the response time
+# can't reveal whether a user exists (timing-based user enumeration).
+_DUMMY_PASSWORD_HASH = bcrypt.hashpw(
+    b"invalid", bcrypt.gensalt(PASSWORD_HASH_ROUNDS)
+).decode("utf-8")
+
+
+def dummy_password_check(password):
+    """
+    Perform a bcrypt comparison against a dummy hash that is guaranteed
+    to fail. Used to equalize the cost of failed login attempts.
+    """
+    bcrypt.checkpw(password.encode("utf-8"), _DUMMY_PASSWORD_HASH.encode("utf-8"))
 
 
 class AuthScope(Enum):

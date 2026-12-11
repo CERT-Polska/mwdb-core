@@ -87,9 +87,8 @@ class LoginResource(Resource):
         schema = AuthLoginRequestSchema()
         obj = loads_schema(request.get_data(as_text=True), schema)
 
-        try:
-            user = User.query.filter(User.login == obj["login"]).one()
-        except NoResultFound:
+        user = User.authenticate(obj["login"], obj["password"])
+        if user is None:
             raise Forbidden("Invalid login or password.")
 
         if (
@@ -97,9 +96,6 @@ class LoginResource(Resource):
             and user.login != app_config.mwdb.admin_login
         ):
             raise Forbidden("Maintenance underway. Please come back later.")
-
-        if not user.verify_password(obj["password"]):
-            raise Forbidden("Invalid login or password.")
 
         if user.pending:
             raise Forbidden(

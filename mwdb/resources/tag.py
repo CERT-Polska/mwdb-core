@@ -12,6 +12,7 @@ from mwdb.schema.tag import (
 
 from . import (
     access_object,
+    allow_api_key,
     load_schema,
     loads_schema,
     logger,
@@ -22,6 +23,7 @@ from . import (
 
 class TagListResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---
@@ -84,6 +86,7 @@ class TagListResource(Resource):
 
 class TagResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier):
         """
         ---
@@ -132,6 +135,7 @@ class TagResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.adding_tags)
+    @allow_api_key()
     def put(self, type, identifier):
         """
         ---
@@ -200,6 +204,7 @@ class TagResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.removing_tags)
+    @allow_api_key()
     def delete(self, type, identifier):
         """
         ---

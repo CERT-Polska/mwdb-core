@@ -35,6 +35,7 @@ from mwdb.schema.oauth import (
 from mwdb.schema.user import UserSuccessResponseSchema
 
 from . import (
+    allow_api_key,
     load_schema,
     loads_schema,
     logger,
@@ -199,6 +200,7 @@ class OpenIDProviderResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def post(self):
         """
         ---
@@ -301,6 +303,7 @@ class OpenIDProviderResource(Resource):
 class OpenIDSingleProviderResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self, provider_name):
         """
         ---
@@ -343,6 +346,7 @@ class OpenIDSingleProviderResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, provider_name):
         """
         ---
@@ -441,6 +445,7 @@ class OpenIDSingleProviderResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, provider_name):
         """
         ---

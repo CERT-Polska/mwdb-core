@@ -73,7 +73,35 @@ def requires_authorization(f):
             raise Unauthorized("Not authenticated.")
         return f(*args, **kwargs)
 
+    # Keep track of authenticated endpoints for API key policy
+    # enforcement (see mwdb.core.service.Resource.dispatch_request)
+    endpoint._requires_auth = True
+
     return endpoint
+
+
+def allow_api_key(management=False):
+    """
+    Marks the endpoint as available for that kind of API key authentication.
+
+    Is enforced along with the default-deny API key policy in
+    mwdb.core.service.Resource.dispatch_request:
+
+    - allow_api_key(): data-plane endpoints, available for all API keys
+    - allow_api_key(management=True): management endpoints, available only
+      for API keys that were issued with management rights
+
+    Endpoints without that marker reject requests authenticated
+    with an API key (session tokens are not affected).
+
+    Must be applied below requires_authorization/requires_capabilities.
+    """
+
+    def decorator(f):
+        f._api_key_policy = "management" if management else "data"
+        return f
+
+    return decorator
 
 
 def get_type_from_str(s):

@@ -19,6 +19,7 @@ from mwdb.schema.object import (
 )
 
 from . import (
+    allow_api_key,
     get_shares_for_upload,
     get_type_from_str,
     load_schema,
@@ -154,6 +155,7 @@ class ObjectResource(Resource):
     ListResponseSchema = ObjectListResponseSchema
 
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---
@@ -253,6 +255,7 @@ class ObjectItemResource(Resource):
         pass
 
     @requires_authorization
+    @allow_api_key()
     def get(self, identifier):
         """
         ---
@@ -291,6 +294,7 @@ class ObjectItemResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.removing_objects)
+    @allow_api_key()
     def delete(self, identifier):
         """
         ---
@@ -336,6 +340,7 @@ class ObjectItemResource(Resource):
 
 class ObjectCountResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type):
         """
         ---
@@ -396,6 +401,7 @@ class ObjectCountResource(Resource):
 class ObjectFavoriteResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.personalize)
+    @allow_api_key()
     def put(self, identifier):
         """
         ---
@@ -450,6 +456,7 @@ class ObjectFavoriteResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.personalize)
+    @allow_api_key()
     def delete(self, identifier):
         """
         ---
@@ -506,6 +513,7 @@ class ObjectFavoriteResource(Resource):
 class ObjectShare3rdPartyResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.modify_3rd_party_sharing)
+    @allow_api_key()
     def put(self, identifier):
         """
         ---

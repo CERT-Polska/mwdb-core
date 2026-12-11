@@ -12,11 +12,12 @@ from mwdb.schema.share import (
     ShareRequestSchema,
 )
 
-from . import access_object, loads_schema, logger, requires_authorization
+from . import access_object, allow_api_key, loads_schema, logger, requires_authorization
 
 
 class ShareGroupListResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---
@@ -61,6 +62,7 @@ class ShareGroupListResource(Resource):
 
 class ShareResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier):
         """
         ---
@@ -129,6 +131,7 @@ class ShareResource(Resource):
         return schema.dump({"groups": group_names, "shares": shares})
 
     @requires_authorization
+    @allow_api_key()
     def put(self, type, identifier):
         """
         ---

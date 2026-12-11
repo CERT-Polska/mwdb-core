@@ -211,6 +211,7 @@ export type ApiKey = {
     issued_on: string;
     issuer_login: string;
     name: string;
+    management_enabled?: boolean;
     token?: string;
 };
 

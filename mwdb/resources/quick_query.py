@@ -6,12 +6,13 @@ from mwdb.core.service import Resource
 from mwdb.model import QuickQuery, db
 from mwdb.schema.quick_query import QuickQueryResponseSchema, QuickQuerySchemaBase
 
-from . import loads_schema, logger, requires_authorization, requires_capabilities
+from . import allow_api_key, loads_schema, logger, requires_authorization, requires_capabilities
 
 
 class QuickQueryResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.personalize)
+    @allow_api_key()
     def post(self, type):
         """
         ---
@@ -61,6 +62,7 @@ class QuickQueryResource(Resource):
         return schema.dump(quick_query)
 
     @requires_authorization
+    @allow_api_key()
     def get(self, type):
         """
         ---
@@ -100,6 +102,7 @@ class QuickQueryResource(Resource):
 class QuickQueryItemResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.personalize)
+    @allow_api_key()
     def delete(self, id):
         """
         ---

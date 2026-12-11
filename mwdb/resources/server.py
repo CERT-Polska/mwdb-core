@@ -12,7 +12,7 @@ from mwdb.schema.server import (
 )
 from mwdb.version import app_build_version
 
-from . import requires_authorization, requires_capabilities
+from . import allow_api_key, requires_authorization, requires_capabilities
 
 
 class PingResource(Resource):
@@ -79,6 +79,7 @@ class ServerInfoResource(Resource):
 class ServerAdminInfoResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self):
         """
         ---
@@ -113,6 +114,7 @@ class ServerAdminInfoResource(Resource):
 
 class ServerDocsResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---

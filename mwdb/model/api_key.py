@@ -24,6 +24,7 @@ class APIKey(db.Model):
         db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True
     )
     name = db.Column(db.String(length=100), nullable=False)
+    management_enabled = db.Column(db.Boolean, nullable=False, default=False)
 
     issuer = db.relationship("User", foreign_keys=[issued_by], uselist=False)
 
@@ -33,6 +34,11 @@ class APIKey(db.Model):
 
     @staticmethod
     def verify_token(token):
+        """
+        Verifies API key token and returns the (user, api_key) tuple
+        or None if the token is invalid or expired.
+        """
+
         data = verify_token(token, scope=AuthScope.api_key)
 
         if data is None:
@@ -53,7 +59,7 @@ class APIKey(db.Model):
         except NoResultFound:
             return None
 
-        return api_key_obj.user
+        return api_key_obj.user, api_key_obj
 
     def generate_token(self):
         return generate_token(

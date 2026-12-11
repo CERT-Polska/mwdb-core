@@ -223,8 +223,11 @@ function oauthGetLogoutLink(provider: string): OauthGetLogoutLinkResponse {
     return axios.get(`/oauth/${provider}/logout`);
 }
 
-function apiKeyAdd(login: string, name: string): ApiKeyAddResponse {
-    return axios.post(`/user/${login}/api_key`, { name });
+function apiKeyAdd(login: string, name: string, managementEnabled = false): ApiKeyAddResponse {
+    return axios.post(`/user/${login}/api_key`, {
+        name,
+        management_enabled: managementEnabled,
+    });
 }
 
 function apiKeyRemove(key_id: string): ApiKeyRemoveResponse {

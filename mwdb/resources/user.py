@@ -26,6 +26,7 @@ from mwdb.schema.user import (
 )
 
 from . import (
+    allow_api_key,
     load_schema,
     loads_schema,
     logger,
@@ -37,6 +38,7 @@ from . import (
 class UserListResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self):
         """
         ---
@@ -78,7 +80,9 @@ class UserListResource(Resource):
 
 
 class UserPendingResource(Resource):
+    @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def post(self, login):
         """
         ---
@@ -159,7 +163,9 @@ class UserPendingResource(Resource):
         schema = UserSuccessResponseSchema()
         return schema.dump({"login": user.login})
 
+    @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, login):
         """
         ---
@@ -373,6 +379,7 @@ class UserGetPasswordChangeTokenResource(Resource):
 class UserResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self, login):
         """
         ---
@@ -413,6 +420,7 @@ class UserResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def post(self, login):
         """
         ---
@@ -512,6 +520,7 @@ class UserResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, login):
         """
         ---
@@ -596,6 +605,7 @@ class UserResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, login):
         """
         ---
@@ -651,6 +661,7 @@ class UserResource(Resource):
 
 class UserProfileResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, login):
         """
         ---

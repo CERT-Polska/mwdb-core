@@ -8,7 +8,7 @@ from mwdb.core.service import Resource
 from mwdb.model import File
 from mwdb.schema.download import DownloadURLResponseSchema
 
-from . import requires_authorization, requires_file_download_access
+from . import allow_api_key, requires_authorization, requires_file_download_access
 
 
 class DownloadResource(Resource):
@@ -62,6 +62,7 @@ class RequestSampleDownloadResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_file_download)
     @requires_authorization
     @requires_file_download_access(DownloadType.raw)
+    @allow_api_key()
     def post(self, identifier):
         """
         ---

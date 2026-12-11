@@ -4,11 +4,12 @@ import textwrap
 
 from apispec import APISpec, yaml_utils
 from apispec.ext.marshmallow import MarshmallowPlugin
-from flask import Blueprint, Flask, jsonify, request
+from flask import Blueprint, Flask, g, jsonify, request
 from flask.typing import ResponseReturnValue
 from flask.views import MethodView
 from sqlalchemy.exc import OperationalError
 from werkzeug.exceptions import (
+    Forbidden,
     HTTPException,
     InternalServerError,
     MethodNotAllowed,
@@ -44,7 +45,23 @@ class Resource(MethodView):
                 valid_methods=self.methods,
                 description="Method is not allowed for this endpoint",
             )
-        response = getattr(self, method)(*args, **kwargs)
+        handler = getattr(self, method)
+        # Default-deny API key policy: authenticated endpoints must be
+        # explicitly marked with allow_api_key decorator (see mwdb.resources)
+        if getattr(handler, "_requires_auth", False):
+            auth_key = getattr(g, "auth_key", None)
+            if auth_key is not None:
+                policy = getattr(handler, "_api_key_policy", None)
+                if policy is None:
+                    raise Forbidden(
+                        "This endpoint is not available for API key authentication"
+                    )
+                if policy == "management" and not auth_key.management_enabled:
+                    raise Forbidden(
+                        "This API key needs management rights "
+                        "to access this endpoint"
+                    )
+        response = handler(*args, **kwargs)
         if response is None:
             return jsonify(None), 200
         return response

@@ -9,6 +9,7 @@ from mwdb.schema.comment import CommentItemResponseSchema, CommentRequestSchema
 
 from . import (
     access_object,
+    allow_api_key,
     loads_schema,
     logger,
     requires_authorization,
@@ -18,6 +19,7 @@ from . import (
 
 class CommentResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier):
         """
         ---
@@ -64,6 +66,7 @@ class CommentResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.adding_comments)
+    @allow_api_key()
     def post(self, type, identifier):
         """
         ---
@@ -136,6 +139,7 @@ class CommentResource(Resource):
 class CommentDeleteResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.removing_comments)
+    @allow_api_key()
     def delete(self, type, identifier, comment_id):
         """
         ---

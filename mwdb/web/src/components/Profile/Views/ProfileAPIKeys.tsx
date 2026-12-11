@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import { useLocation, useOutletContext } from "react-router-dom";
 
@@ -6,6 +6,7 @@ import { faCopy, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import { api } from "@mwdb-web/commons/api";
+import { AuthContext } from "@mwdb-web/commons/auth";
 import { ConfirmationModal, DateString, ShowIf } from "@mwdb-web/commons/ui";
 import { useViewAlert } from "@mwdb-web/commons/hooks";
 import { KeyNameModal } from "../common/KeyNameModal";
@@ -26,6 +27,7 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
     const location = useLocation();
     const viewAlert = useViewAlert();
     const outletContext: OutletContext = useOutletContext();
+    const auth = useContext(AuthContext);
     const [currentApiToken, setCurrentApiToken] = useState<Partial<ApiKey>>({});
     const [apiKeyToRemove, setApiKeyToRemove] = useState<Partial<ApiKey>>({});
     const [removeModalOpened, setRemoveModalOpened] = useState<boolean>(false);
@@ -42,9 +44,13 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
         setApiKeyNameModalOpened(false);
     }
 
-    async function createApiKey(name: string) {
+    async function createApiKey(name: string, managementEnabled: boolean) {
         try {
-            const response = await api.apiKeyAdd(profile!.login, name);
+            const response = await api.apiKeyAdd(
+                profile!.login,
+                name,
+                managementEnabled
+            );
             setCurrentApiToken(response.data);
             if (getProfile) {
                 getProfile();
@@ -58,6 +64,17 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
         } catch (error) {
             viewAlert.setAlert({ error });
         }
+    }
+
+    function canIssueManagementApiKey() {
+        // Correlated with the backend issuance rules:
+        // manage_profile allows to issue a management key for own account,
+        // manage_users allows to issue a management key for anyone
+        if (auth.hasCapability(Capability.manageUsers)) return true;
+        return (
+            profile!.login === auth.user.login &&
+            auth.hasCapability(Capability.manageProfile)
+        );
     }
 
     async function removeApiKey(apiKeyId: string) {
@@ -115,6 +132,14 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
                                     {apiKey.name || apiKey.id}
                                 </span>
                             </h5>
+                            {apiKey.management_enabled && (
+                                <span
+                                    className="badge badge-danger"
+                                    style={{ margin: "4px 0 4px" }}
+                                >
+                                    Management API key
+                                </span>
+                            )}
                             <p className="card-text">
                                 Issued on:{" "}
                                 <DateString date={apiKey.issued_on} />{" "}
@@ -206,9 +231,10 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
             <KeyNameModal
                 isOpen={apiKeyNameModalOpened}
                 onClose={closeKeyNameModal}
-                onConfirm={(keyName) => {
+                showManagementSwitch={canIssueManagementApiKey()}
+                onConfirm={(keyName, managementEnabled) => {
                     closeKeyNameModal();
-                    createApiKey(keyName);
+                    createApiKey(keyName, managementEnabled);
                 }}
             />
         </div>

@@ -33,7 +33,6 @@ class OpenIDProviderItemResponseSchema(OpenIDProviderCreateRequestSchema):
 
 
 class OpenIDProviderUpdateRequestSchema(Schema):
-    name = fields.Str(missing=None)
     client_id = fields.Str(missing=None)
     client_secret = fields.Str(missing=None)
     authorization_endpoint = fields.Str(missing=None)

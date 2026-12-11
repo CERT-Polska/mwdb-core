@@ -1,4 +1,6 @@
 import os
+import statistics
+import time
 
 import jwt
 
@@ -190,6 +192,36 @@ def test_auth_login_validation():
         api.login_as(admin_login() + "\n", os.environ["MWDB_ADMIN_PASSWORD"])
     with ShouldRaise(status_code=400):
         api.login_as(admin_login() + "\r", os.environ["MWDB_ADMIN_PASSWORD"])
+
+
+def test_auth_login_not_leaking_user_existence_by_timing():
+    api = MwdbTest()
+
+    def attempt(login, password):
+        start = time.perf_counter()
+        res = api.session.post(
+            api.mwdb_url + "/auth/login",
+            json={"login": login, "password": password},
+        )
+        elapsed = time.perf_counter() - start
+        assert res.status_code == 403
+        return elapsed
+
+    # Warm-up request to skip one-off connection setup costs
+    attempt(admin_login(), rand_string())
+
+    # Both failures should cost exactly one bcrypt check, so a login
+    # attempt for a non-existent user must not be noticeably faster than
+    # one with a wrong password for an existing user.
+    wrong_password = statistics.median(
+        [attempt(admin_login(), rand_string()) for _ in range(3)]
+    )
+    nonexistent_user = statistics.median(
+        [attempt("no_such_" + rand_string(), rand_string()) for _ in range(3)]
+    )
+    # Generous margin: without the fix the ratio is close to 0,
+    # with the fix both times are roughly equal
+    assert nonexistent_user >= 0.5 * wrong_password
 
 
 def test_register_login_validation(admin_session):

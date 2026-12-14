@@ -5,7 +5,13 @@ from mwdb.core.service import Resource
 from mwdb.model import Object, db
 from mwdb.schema.relations import RelationsResponseSchema
 
-from . import access_object, allow_api_key, logger, requires_authorization, requires_capabilities
+from . import (
+    access_object,
+    allow_api_key,
+    logger,
+    requires_authorization,
+    requires_capabilities,
+)
 
 
 class RelationsResource(Resource):

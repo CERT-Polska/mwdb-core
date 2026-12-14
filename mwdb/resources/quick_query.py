@@ -6,7 +6,13 @@ from mwdb.core.service import Resource
 from mwdb.model import QuickQuery, db
 from mwdb.schema.quick_query import QuickQueryResponseSchema, QuickQuerySchemaBase
 
-from . import allow_api_key, loads_schema, logger, requires_authorization, requires_capabilities
+from . import (
+    allow_api_key,
+    loads_schema,
+    logger,
+    requires_authorization,
+    requires_capabilities,
+)
 
 
 class QuickQueryResource(Resource):

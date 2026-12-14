@@ -5,15 +5,9 @@ type Props = {
     isOpen: boolean;
     onConfirm: (key: string, managementEnabled: boolean) => void;
     onClose: () => void;
-    showManagementSwitch?: boolean;
 };
 
-export function KeyNameModal({
-    isOpen,
-    onConfirm,
-    onClose,
-    showManagementSwitch = false,
-}: Props) {
+export function NewAPIKeyModal({ isOpen, onConfirm, onClose }: Props) {
     const [currentKeyName, setCurrentKeyName] = useState<string>("");
     const [managementEnabled, setManagementEnabled] = useState<boolean>(false);
     const ref = useRef<HTMLInputElement>(null);
@@ -54,33 +48,30 @@ export function KeyNameModal({
                     onChange={(e) => setCurrentKeyName(e.target.value)}
                     value={currentKeyName}
                 />
-                {showManagementSwitch && (
-                    <div
-                        className="form-check"
-                        style={{ marginTop: "8px", textAlign: "left" }}
+                <div style={{ marginTop: "8px", textAlign: "left" }}>
+                    <b>Extra scopes:</b>
+                </div>
+                <div className="form-check" style={{ textAlign: "left" }}>
+                    <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="api-key-management-switch"
+                        checked={managementEnabled}
+                        onChange={(e) => setManagementEnabled(e.target.checked)}
+                    />
+                    <label
+                        className="form-check-label"
+                        htmlFor="api-key-management-switch"
                     >
-                        <input
-                            className="form-check-input"
-                            type="checkbox"
-                            id="api-key-management-switch"
-                            checked={managementEnabled}
-                            onChange={(e) => setManagementEnabled(e.target.checked)}
-                        />
-                        <label
-                            className="form-check-label"
-                            htmlFor="api-key-management-switch"
-                        >
-                            Management API key
-                        </label>
-                        <div style={{ fontSize: "smaller" }}>
-                            Allows this key to call user, group and API key
-                            management endpoints. Available for your own
-                            account (<code>manage_profile</code> capability)
-                            or for other users with the{" "}
-                            <code>manage_users</code> capability.
-                        </div>
+                        Allow management API
+                    </label>
+                    <div style={{ fontSize: "smaller" }}>
+                        Allows this key to call management endpoints. Available
+                        for your own account (<code>manage_profile</code>{" "}
+                        capability) or for other users with the{" "}
+                        <code>manage_users</code> capability.
                     </div>
-                )}
+                </div>
             </form>
         </ConfirmationModal>
     );

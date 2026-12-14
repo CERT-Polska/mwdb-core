@@ -82,16 +82,17 @@ def requires_authorization(f):
 
 def allow_api_key(management=False):
     """
-    Marks the endpoint as available for that kind of API key authentication.
+    Marks the endpoint as available for API key authentication.
 
     Is enforced along with the default-deny API key policy in
     mwdb.core.service.Resource.dispatch_request:
 
     - allow_api_key(): data-plane endpoints, available for all API keys
     - allow_api_key(management=True): management endpoints, available only
-      for API keys that were issued with management rights
+      for API keys that were issued with the "Allow management API" scope
 
-    Endpoints without that marker reject requests authenticated
+    The policy applies only to endpoints that require authorization:
+    without that marker, such endpoints reject requests authenticated
     with an API key (session tokens are not affected).
 
     Must be applied below requires_authorization/requires_capabilities.

@@ -90,20 +90,34 @@ def test_api_key_management(typical_session, admin_session):
     typical_key = admin_session.api_key_create(typical_login, "typical key 1").json()
     typical_key_2 = admin_session.api_key_create(typical_login, "typical key 2").json()
 
+    # New keys are issued without "Allow management API" scope by default
+    assert admin_key["management_enabled"] is False
+    assert typical_key["management_enabled"] is False
+
     # It should be possible to create API key without sending any payload
-    # Should fall back to empty name
+    # Should fall back to empty name and non-management scope
     res = admin_session.session.post(
         admin_session.mwdb_url + f"/user/{typical_login}/api_key"
     )
     res.raise_for_status()
     assert res.json()["name"] == ""
+    assert res.json()["management_enabled"] is False
 
     typical.set_auth_token(typical_key["token"])
     typical.add_sample()
 
-    with ShouldRaise(status_code=404):
+    # Deleting API keys using API key authentication is disallowed,
+    # including own keys
+    with ShouldRaise(status_code=403):
         typical.api_key_delete(admin_key["id"])
-    typical.api_key_delete(typical_key["id"])
+    with ShouldRaise(status_code=403):
+        typical.api_key_delete(typical_key["id"])
+
+    # Typical user can't delete other user's key using interactive session
+    with ShouldRaise(status_code=404):
+        typical_session.api_key_delete(admin_key["id"])
+    # Own key can be deleted using interactive session
+    typical_session.api_key_delete(typical_key["id"])
 
     with ShouldRaise(status_code=401):
         typical.add_sample()
@@ -116,6 +130,66 @@ def test_api_key_management(typical_session, admin_session):
 
     with ShouldRaise(status_code=401):
         typical.add_sample()
+
+
+def test_api_key_limited_scope(typical_session, admin_session):
+    typical_login = typical_session.userinfo["login"]
+
+    # Typical user can issue own management key with manage_profile capability
+    typical_regular_key = typical_session.api_key_create(
+        typical_login, "regular key"
+    ).json()
+    typical_management_key = typical_session.api_key_create(
+        typical_login, "management key", management_enabled=True
+    ).json()
+    admin_management_key = admin_session.api_key_create(
+        admin_login(), "admin key", management_enabled=True
+    ).json()
+    assert typical_regular_key["management_enabled"] is False
+    assert typical_management_key["management_enabled"] is True
+    assert admin_management_key["management_enabled"] is True
+
+    typical_regular = MwdbTest()
+    typical_regular.set_auth_token(typical_regular_key["token"])
+    typical_management = MwdbTest()
+    typical_management.set_auth_token(typical_management_key["token"])
+    admin_management = MwdbTest()
+    admin_management.set_auth_token(admin_management_key["token"])
+
+    # Data-plane endpoints are available for all API keys
+    typical_regular.recent_samples(1)
+    typical_management.recent_samples(1)
+
+    # Endpoints without allow_api_key marker are strictly disallowed:
+    # token refresh is available only for interactive sessions
+    for key_session in (typical_regular, admin_management):
+        with ShouldRaise(status_code=403):
+            key_session.request("POST", "/auth/refresh")
+
+    # Issuing API keys using API key authentication is disallowed as well,
+    # even for keys with management scope
+    with ShouldRaise(status_code=403):
+        typical_regular.request(
+            "POST", f"/user/{typical_login}/api_key", json={"name": "nested key"}
+        )
+    with ShouldRaise(status_code=403):
+        admin_management.request(
+            "POST", f"/user/{admin_login()}/api_key", json={"name": "nested key"}
+        )
+
+    # Management endpoints are available only for keys with management scope
+    with ShouldRaise(status_code=403):
+        typical_regular.request("GET", "/server/admin")
+    # Management scope is not enough on its own: capabilities are still
+    # required, so typical user can't get extended server information
+    with ShouldRaise(status_code=403):
+        typical_management.request("GET", "/server/admin")
+    # Admin's key combines management scope with manage_users capability
+    admin_management.request("GET", "/server/admin")
+
+    typical_session.api_key_delete(typical_regular_key["id"])
+    typical_session.api_key_delete(typical_management_key["id"])
+    admin_session.api_key_delete(admin_management_key["id"])
 
 
 def test_jwt_legacy_api_keys(admin_session):

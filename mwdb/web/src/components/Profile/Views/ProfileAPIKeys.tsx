@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import { useLocation, useOutletContext } from "react-router-dom";
 
@@ -6,11 +6,11 @@ import { faCopy, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import { api } from "@mwdb-web/commons/api";
-import { AuthContext } from "@mwdb-web/commons/auth";
 import { ConfirmationModal, DateString, ShowIf } from "@mwdb-web/commons/ui";
 import { useViewAlert } from "@mwdb-web/commons/hooks";
-import { KeyNameModal } from "../common/KeyNameModal";
 import { ApiKey, Capability, User } from "@mwdb-web/types/types";
+
+import { NewAPIKeyModal } from "../common/NewAPIKeyModal";
 
 type OutletContext = {
     getUser: () => Promise<void>;
@@ -27,7 +27,6 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
     const location = useLocation();
     const viewAlert = useViewAlert();
     const outletContext: OutletContext = useOutletContext();
-    const auth = useContext(AuthContext);
     const [currentApiToken, setCurrentApiToken] = useState<Partial<ApiKey>>({});
     const [apiKeyToRemove, setApiKeyToRemove] = useState<Partial<ApiKey>>({});
     const [removeModalOpened, setRemoveModalOpened] = useState<boolean>(false);
@@ -64,17 +63,6 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
         } catch (error) {
             viewAlert.setAlert({ error });
         }
-    }
-
-    function canIssueManagementApiKey() {
-        // Correlated with the backend issuance rules:
-        // manage_profile allows to issue a management key for own account,
-        // manage_users allows to issue a management key for anyone
-        if (auth.hasCapability(Capability.manageUsers)) return true;
-        return (
-            profile!.login === auth.user.login &&
-            auth.hasCapability(Capability.manageProfile)
-        );
     }
 
     async function removeApiKey(apiKeyId: string) {
@@ -137,7 +125,7 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
                                     className="badge badge-danger"
                                     style={{ margin: "4px 0 4px" }}
                                 >
-                                    Management API key
+                                    Management API allowed
                                 </span>
                             )}
                             <p className="card-text">
@@ -170,7 +158,7 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
                                         style={{ margin: "8pt 0" }}
                                     >
                                         <b>
-                                            Api key token will be shown only
+                                            API key token will be shown only
                                             once, copy its value because it will
                                             not be visible again.
                                         </b>
@@ -228,10 +216,9 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
                 message={`Remove the API key ${apiKeyToRemove.name}?`}
                 confirmText="Remove"
             />
-            <KeyNameModal
+            <NewAPIKeyModal
                 isOpen={apiKeyNameModalOpened}
                 onClose={closeKeyNameModal}
-                showManagementSwitch={canIssueManagementApiKey()}
                 onConfirm={(keyName, managementEnabled) => {
                     closeKeyNameModal();
                     createApiKey(keyName, managementEnabled);

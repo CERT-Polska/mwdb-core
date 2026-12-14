@@ -18,7 +18,13 @@ from mwdb.schema.config import (
     ConfigStatsResponseSchema,
 )
 
-from . import allow_api_key, load_schema, loads_schema, requires_authorization, requires_capabilities
+from . import (
+    allow_api_key,
+    load_schema,
+    loads_schema,
+    requires_authorization,
+    requires_capabilities,
+)
 from .object import ObjectItemResource, ObjectResource, ObjectUploader
 
 

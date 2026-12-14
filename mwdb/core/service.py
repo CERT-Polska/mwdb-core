@@ -58,8 +58,8 @@ class Resource(MethodView):
                     )
                 if policy == "management" and not auth_key.management_enabled:
                     raise Forbidden(
-                        "This API key needs management rights "
-                        "to access this endpoint"
+                        "This endpoint is available only for API keys "
+                        "issued with 'Allow management API' scope"
                     )
         response = handler(*args, **kwargs)
         if response is None:

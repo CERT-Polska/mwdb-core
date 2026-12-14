@@ -15,7 +15,6 @@ from mwdb.schema.api_key import (
 )
 
 from . import (
-    allow_api_key,
     load_schema,
     loads_schema,
     logger,
@@ -39,11 +38,10 @@ class APIKeyIssueResource(Resource):
             Requires `manage_users` capability if login doesn't match the login
             of currently authenticated user.
 
-            Management API keys have access to user, group and API key
-            management endpoints. Following the manage_profile/manage_users
-            correlation, management API keys can be issued for own account
-            using the `manage_profile` capability and for other accounts
-            using the `manage_users` capability.
+            Management API keys have access to the management endpoints.
+            They can be issued for own account using the `manage_profile`
+            capability and for other accounts using the `manage_users`
+            capability.
 
             API keys can be issued only using an interactive session -
             requests authenticated with an API key are rejected.
@@ -129,7 +127,6 @@ class APIKeyIssueResource(Resource):
 class APIKeyResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_profile)
-    @allow_api_key(management=True)
     def delete(self, api_key_id):
         """
         ---
@@ -140,6 +137,9 @@ class APIKeyResource(Resource):
             Requires `manage_profile` capability.
 
             Requires `manage_users` capability if current user doesn't own the key.
+
+            API keys can be deleted only using an interactive session -
+            requests authenticated with an API key are rejected.
         security:
             - bearerAuth: []
         tags:

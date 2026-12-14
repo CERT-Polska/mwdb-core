@@ -1,4 +1,5 @@
 import io
+import json
 import os
 
 try:
@@ -33,6 +34,81 @@ def config_dhash(obj):
         return config_dhash([[o, config_dhash(obj[o])] for o in sorted(obj.keys())])
     else:
         return hashlib.sha256(bytes(str(obj), "utf-8")).hexdigest()
+
+
+def _config_canonical_key(canonical_form):
+    """
+    Deterministic sort key for a canonical form.
+
+    Canonical forms are nested tuples of strings, so their JSON
+    serialization is a stable, injective textual representation.
+    """
+    return json.dumps(canonical_form)
+
+
+def _config_canonical(obj):
+    """
+    Canonical, hashable representation of a configuration structure.
+
+    Follows the same comparison rules as documented for config_dhash:
+
+    - dictionary keys are compared non-orderwise,
+    - lists are compared non-orderwise, like multisets,
+    - scalar values are stringified before comparison (1 == "1").
+
+    Unlike config_dhash, node kinds are never conflated with each other:
+    dictionary, list and scalar nodes get distinct type tags, so
+    structurally different forms (e.g. a dict vs. a list of key-value
+    pairs hashing to the same config_dhash) can never be equal.
+
+    :param obj: Configuration structure
+    :return: Hashable canonical form (nested tuples of strings)
+    """
+    if isinstance(obj, dict):
+        return (
+            "dict",
+            tuple(
+                sorted(
+                    (
+                        (str(key), _config_canonical(value))
+                        for key, value in obj.items()
+                    ),
+                    key=_config_canonical_key,
+                )
+            ),
+        )
+    elif isinstance(obj, (list, tuple)):
+        return (
+            "list",
+            tuple(
+                sorted(
+                    (_config_canonical(element) for element in obj),
+                    key=_config_canonical_key,
+                )
+            ),
+        )
+    else:
+        return ("scalar", str(obj))
+
+
+def config_equal(a, b):
+    """
+    Check whether two configuration structures are semantically equal.
+
+    Used to decide whether an already existing configuration object can
+    be re-used on upload. Equality of config_dhash values is not
+    sufficient for that: config_dhash hashes dicts and lists of
+    key-value pairs identically, so different cfg forms may share
+    the same dhash. Re-use is allowed only for configurations that
+    are structurally the same, compared with the documented
+    config_dhash semantics (see 'How configurations are
+    deduplicated?' in the user guide).
+
+    :param a: First configuration structure
+    :param b: Second configuration structure
+    :return: True if both structures are semantically equal
+    """
+    return _config_canonical(a) == _config_canonical(b)
 
 
 def traverse(obj, fn):

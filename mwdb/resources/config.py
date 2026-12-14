@@ -8,6 +8,7 @@ from mwdb.core.capabilities import Capabilities
 from mwdb.core.hooks import hooks
 from mwdb.core.service import Resource
 from mwdb.model import Config, TextBlob, db
+from mwdb.model.config import ConfigContentMismatchError
 from mwdb.model.object import ObjectTypeConflictError
 from mwdb.schema.blob import BlobCreateSpecSchema
 from mwdb.schema.config import (
@@ -158,6 +159,10 @@ class ConfigUploader(ObjectUploader):
             return obj, is_new
         except ObjectTypeConflictError:
             raise Conflict("Object already exists and is not a config")
+        except ConfigContentMismatchError:
+            raise Conflict(
+                "Config with this identifier already exists in a different form"
+            )
 
 
 class ConfigResource(ObjectResource, ConfigUploader):
@@ -291,7 +296,10 @@ class ConfigResource(ObjectResource, ConfigUploader):
                     Specified `upload_as` group doesn't exist
                     or user doesn't have permission to share objects with that group
             409:
-                description: Object exists yet but has different type
+                description: |
+                    Object exists yet but has different type or
+                    configuration with the same identifier exists yet,
+                    but was provided in a different, non-equivalent form
             503:
                 description: |
                     Request canceled due to database statement timeout.

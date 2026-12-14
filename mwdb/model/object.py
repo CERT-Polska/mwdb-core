@@ -487,6 +487,7 @@ class Object(db.Model):
         share_with=None,
         analysis_id=None,
         tags=None,
+        validate_existing=None,
     ):
         """
         Polymophic get or create pattern, useful in dealing with race condition
@@ -497,6 +498,15 @@ class Object(db.Model):
         True == new object
 
         We don't perform permission checks, all data needs to be validated by Resource.
+
+        :param obj: Object to be created if it doesn't exist yet
+        :param validate_existing: |
+            Callable invoked with the existing object when object with
+            the same dhash already exists and is about to be re-used.
+            May raise to refuse re-usage before any side effects
+            (attributes, shares, relations) are applied to that object.
+            Used to verify whether contents used to calculate the dhash
+            are a legitimate form of the existing object's contents.
         """
 
         share_with = share_with or []
@@ -532,6 +542,11 @@ class Object(db.Model):
             created_object = cls.get(obj.dhash).first()
             if created_object is None:
                 raise ObjectTypeConflictError
+            # Object hash is already there, but hashing function is non-ideal
+            # for configurations. Check if uploaded contents is actually
+            # equivalent of stored object contents.
+            if validate_existing is not None:
+                validate_existing(created_object)
 
         # Add attributes
         for attribute in attributes:

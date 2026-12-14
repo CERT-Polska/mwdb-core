@@ -5,12 +5,13 @@ from mwdb.core.capabilities import Capabilities
 from mwdb.core.metrics import collect
 from mwdb.core.service import Resource
 
-from . import requires_authorization, requires_capabilities
+from . import allow_api_key, requires_authorization, requires_capabilities
 
 
 class MetricsResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.access_prometheus_metrics)
+    @allow_api_key()
     def get(self):
         """
         ---

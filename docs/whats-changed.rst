@@ -12,6 +12,26 @@ v3.0.0
 
 This release contains **major breaking changes**, removing obsolete and unused features.
 
+[Breaking change] Limited API key authorization
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Starting from v3.0.0, MWDB applies a **default-deny** policy for API key authentication:
+API-key-authenticated requests are accepted only by explicitly allowed endpoints.
+
+Strictly disallowed for API keys:
+
+- Issuing and deleting API keys
+- Session token refresh, password change requests and OpenID account operations
+
+Available only for keys issued with the "Allow management API" scope
+(``management_enabled`` field in the API key issuance request):
+
+- Administration endpoints backing the Settings view (users, groups, attributes, OpenID providers)
+
+API keys issued before v3.0.0 are treated as non-management keys: they can still be used for regular,
+non-administrative operations. If you use such keys for administrative purposes, you need to replace
+them with newly issued keys after the migration.
+
 [Removed] Remote instances API
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

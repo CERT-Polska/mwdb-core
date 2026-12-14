@@ -24,6 +24,7 @@ from mwdb.schema.file import (
 )
 
 from . import (
+    allow_api_key,
     ensure_file_download_access,
     load_schema,
     requires_authorization,
@@ -68,6 +69,7 @@ class FileResource(ObjectResource, FileUploader):
     ItemResponseSchema = FileItemResponseSchema
 
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---
@@ -129,6 +131,7 @@ class FileResource(ObjectResource, FileUploader):
 
     @requires_authorization
     @requires_capabilities(Capabilities.adding_files)
+    @allow_api_key()
     def post(self):
         """
         ---
@@ -219,6 +222,7 @@ class FileItemResource(ObjectItemResource):
         hooks.on_removed_file(file)
 
     @requires_authorization
+    @allow_api_key()
     def get(self, identifier):
         """
         ---
@@ -253,6 +257,7 @@ class FileItemResource(ObjectItemResource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.removing_objects)
+    @allow_api_key()
     def delete(self, identifier):
         """
         ---
@@ -400,6 +405,7 @@ class FileDownloadResource(Resource):
 
     @requires_authorization
     @requires_file_download_access(DownloadType.raw)
+    @allow_api_key()
     def post(self, identifier):
         """
         ---
@@ -523,6 +529,7 @@ class FileDownloadZipResource(Resource):
 
     @requires_authorization
     @requires_file_download_access(DownloadType.zip)
+    @allow_api_key()
     def post(self, identifier):
         """
         ---

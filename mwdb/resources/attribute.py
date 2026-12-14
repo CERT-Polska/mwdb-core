@@ -22,6 +22,7 @@ from mwdb.schema.attribute import (
 
 from . import (
     access_object,
+    allow_api_key,
     load_schema,
     loads_schema,
     logger,
@@ -32,6 +33,7 @@ from . import (
 
 class AttributeListResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier):
         """
         ---
@@ -98,6 +100,7 @@ class AttributeListResource(Resource):
         return schema.dump({"attributes": attributes})
 
     @requires_authorization
+    @allow_api_key()
     def post(self, type, identifier):
         """
         ---
@@ -171,6 +174,7 @@ class AttributeListResource(Resource):
 class AttributeResource(Resource):
     @requires_authorization
     @requires_capabilities("removing_attributes")
+    @allow_api_key()
     def delete(self, type, identifier, attribute_id):
         """
         ---
@@ -230,6 +234,7 @@ class AttributeResource(Resource):
 
 class AttributeDefinitionListResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---
@@ -287,6 +292,7 @@ class AttributeDefinitionListResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def post(self):
         """
         ---
@@ -353,6 +359,7 @@ class AttributeDefinitionListResource(Resource):
 class AttributeDefinitionResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self, key):
         """
         ---
@@ -397,6 +404,7 @@ class AttributeDefinitionResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, key):
         """
         ---
@@ -481,6 +489,7 @@ class AttributeDefinitionResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, key):
         """
         ---
@@ -525,6 +534,7 @@ class AttributeDefinitionResource(Resource):
 class AttributePermissionResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self, key):
         """
         ---
@@ -571,6 +581,7 @@ class AttributePermissionResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, key):
         """
         ---
@@ -641,6 +652,7 @@ class AttributePermissionResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, key):
         """
         ---

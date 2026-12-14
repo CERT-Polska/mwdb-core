@@ -5,11 +5,18 @@ from mwdb.core.service import Resource
 from mwdb.model import Object, db
 from mwdb.schema.relations import RelationsResponseSchema
 
-from . import access_object, logger, requires_authorization, requires_capabilities
+from . import (
+    access_object,
+    allow_api_key,
+    logger,
+    requires_authorization,
+    requires_capabilities,
+)
 
 
 class RelationsResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier):
         """
         ---
@@ -66,6 +73,7 @@ class RelationsResource(Resource):
 class ObjectChildResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.adding_parents)
+    @allow_api_key()
     def put(self, type, parent, child):
         """
         ---
@@ -129,6 +137,7 @@ class ObjectChildResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.removing_parents)
+    @allow_api_key()
     def delete(self, type, parent, child):
         """
         ---

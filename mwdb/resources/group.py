@@ -19,6 +19,7 @@ from mwdb.schema.group import (
 from mwdb.schema.user import UserLoginSchemaBase
 
 from . import (
+    allow_api_key,
     load_schema,
     loads_schema,
     logger,
@@ -30,6 +31,7 @@ from . import (
 class GroupListResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self):
         """
         ---
@@ -68,6 +70,7 @@ class GroupListResource(Resource):
 class GroupResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self, name):
         """
         ---
@@ -116,6 +119,7 @@ class GroupResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def post(self, name):
         """
         ---
@@ -179,6 +183,7 @@ class GroupResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, name):
         """
         ---
@@ -284,6 +289,7 @@ class GroupResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, name):
         """
         ---
@@ -336,6 +342,7 @@ class GroupResource(Resource):
 class GroupMemberResource(Resource):
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def post(self, name, login):
         """
         ---
@@ -417,6 +424,7 @@ class GroupMemberResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, name, login):
         """
         ---
@@ -507,6 +515,7 @@ class GroupMemberResource(Resource):
         return schema.dump({"name": name})
 
     @requires_authorization
+    @allow_api_key(management=True)
     def delete(self, name, login):
         """
         ---

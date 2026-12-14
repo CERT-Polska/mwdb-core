@@ -8,8 +8,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { api } from "@mwdb-web/commons/api";
 import { ConfirmationModal, DateString, ShowIf } from "@mwdb-web/commons/ui";
 import { useViewAlert } from "@mwdb-web/commons/hooks";
-import { KeyNameModal } from "../common/KeyNameModal";
 import { ApiKey, Capability, User } from "@mwdb-web/types/types";
+
+import { NewAPIKeyModal } from "../common/NewAPIKeyModal";
 
 type OutletContext = {
     getUser: () => Promise<void>;
@@ -42,9 +43,13 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
         setApiKeyNameModalOpened(false);
     }
 
-    async function createApiKey(name: string) {
+    async function createApiKey(name: string, managementEnabled: boolean) {
         try {
-            const response = await api.apiKeyAdd(profile!.login, name);
+            const response = await api.apiKeyAdd(
+                profile!.login,
+                name,
+                managementEnabled
+            );
             setCurrentApiToken(response.data);
             if (getProfile) {
                 getProfile();
@@ -115,6 +120,14 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
                                     {apiKey.name || apiKey.id}
                                 </span>
                             </h5>
+                            {apiKey.management_enabled && (
+                                <span
+                                    className="badge badge-danger"
+                                    style={{ margin: "4px 0 4px" }}
+                                >
+                                    Management API allowed
+                                </span>
+                            )}
                             <p className="card-text">
                                 Issued on:{" "}
                                 <DateString date={apiKey.issued_on} />{" "}
@@ -145,7 +158,7 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
                                         style={{ margin: "8pt 0" }}
                                     >
                                         <b>
-                                            Api key token will be shown only
+                                            API key token will be shown only
                                             once, copy its value because it will
                                             not be visible again.
                                         </b>
@@ -203,12 +216,12 @@ export function ProfileAPIKeys({ profile, getProfile }: Props) {
                 message={`Remove the API key ${apiKeyToRemove.name}?`}
                 confirmText="Remove"
             />
-            <KeyNameModal
+            <NewAPIKeyModal
                 isOpen={apiKeyNameModalOpened}
                 onClose={closeKeyNameModal}
-                onConfirm={(keyName) => {
+                onConfirm={(keyName, managementEnabled) => {
                     closeKeyNameModal();
-                    createApiKey(keyName);
+                    createApiKey(keyName, managementEnabled);
                 }}
             />
         </div>

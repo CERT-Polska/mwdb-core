@@ -24,6 +24,7 @@ from mwdb.schema.metakey import (
 
 from . import (
     access_object,
+    allow_api_key,
     is_valid_uuid,
     load_schema,
     loads_schema,
@@ -36,6 +37,7 @@ from . import (
 class MetakeyResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier):
         """
         ---
@@ -106,6 +108,7 @@ class MetakeyResource(Resource):
 
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
+    @allow_api_key()
     def post(self, type, identifier):
         """
         ---
@@ -187,6 +190,7 @@ class MetakeyResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities("removing_attributes")
+    @allow_api_key()
     def delete(self, type, identifier):
         """
         ---
@@ -264,6 +268,7 @@ class MetakeyResource(Resource):
 class MetakeyListDefinitionResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
+    @allow_api_key()
     def get(self, access):
         """
         ---
@@ -313,6 +318,7 @@ class MetakeyListDefinitionManageResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self):
         """
         ---
@@ -353,6 +359,7 @@ class MetakeyDefinitionManageResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def get(self, key):
         """
         ---
@@ -401,6 +408,7 @@ class MetakeyDefinitionManageResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def post(self, key):
         """
         ---
@@ -464,6 +472,7 @@ class MetakeyDefinitionManageResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, key):
         """
         ---
@@ -544,6 +553,7 @@ class MetakeyDefinitionManageResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, key):
         """
         ---
@@ -591,6 +601,7 @@ class MetakeyPermissionResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def put(self, key, group_name):
         """
         ---
@@ -676,6 +687,7 @@ class MetakeyPermissionResource(Resource):
     @deprecated_endpoint(DeprecatedFeature.legacy_metakey_api)
     @requires_authorization
     @requires_capabilities(Capabilities.manage_users)
+    @allow_api_key(management=True)
     def delete(self, key, group_name):
         """
         ---

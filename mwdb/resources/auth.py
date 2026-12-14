@@ -25,7 +25,13 @@ from mwdb.schema.auth import (
 from mwdb.schema.group import GroupListResponseSchema
 from mwdb.schema.user import UserSuccessResponseSchema
 
-from . import loads_schema, logger, requires_authorization, requires_capabilities
+from . import (
+    allow_api_key,
+    loads_schema,
+    logger,
+    requires_authorization,
+    requires_capabilities,
+)
 
 
 def verify_recaptcha(recaptcha_token):
@@ -443,6 +449,7 @@ class RefreshTokenResource(Resource):
 
 class ValidateTokenResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---
@@ -474,6 +481,7 @@ class ValidateTokenResource(Resource):
 
 class AuthGroupListResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---

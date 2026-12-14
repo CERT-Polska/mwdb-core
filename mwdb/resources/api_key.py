@@ -37,6 +37,14 @@ class APIKeyIssueResource(Resource):
 
             Requires `manage_users` capability if login doesn't match the login
             of currently authenticated user.
+
+            Management API keys have access to the management endpoints.
+            They can be issued for own account using the `manage_profile`
+            capability and for other accounts using the `manage_users`
+            capability.
+
+            API keys can be issued only using an interactive session -
+            requests authenticated with an API key are rejected.
         security:
             - bearerAuth: []
         tags:
@@ -83,7 +91,8 @@ class APIKeyIssueResource(Resource):
             raise NotFound("User not found")
 
         data = request.get_data(as_text=True) or "{}"
-        key_name = loads_schema(data, APIKeyIssueRequestSchema())["name"]
+        obj = loads_schema(data, APIKeyIssueRequestSchema())
+        key_name = obj["name"]
 
         api_key = APIKey(
             id=uuid.uuid4(),
@@ -91,17 +100,25 @@ class APIKeyIssueResource(Resource):
             user_id=api_key_owner.id,
             issued_by=g.auth_user.id,
             issued_on=datetime.now(),
+            management_enabled=obj["management_enabled"],
         )
         db.session.add(api_key)
         db.session.commit()
 
-        logger.info("API key created", extra={"id": api_key.id})
+        logger.info(
+            "API key created",
+            extra={
+                "id": api_key.id,
+                "management_enabled": api_key.management_enabled,
+            },
+        )
         return APIKeyTokenResponseSchema().dump(
             {
                 "id": api_key.id,
                 "issued_on": api_key.issued_on,
                 "issuer_login": api_key.issuer_login,
                 "name": api_key.name,
+                "management_enabled": api_key.management_enabled,
                 "token": api_key.generate_token(),
             }
         )
@@ -120,6 +137,9 @@ class APIKeyResource(Resource):
             Requires `manage_profile` capability.
 
             Requires `manage_users` capability if current user doesn't own the key.
+
+            API keys can be deleted only using an interactive session -
+            requests authenticated with an API key are rejected.
         security:
             - bearerAuth: []
         tags:

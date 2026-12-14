@@ -11,7 +11,7 @@ from mwdb.schema.blob import (
     BlobListResponseSchema,
 )
 
-from . import loads_schema, requires_authorization, requires_capabilities
+from . import allow_api_key, loads_schema, requires_authorization, requires_capabilities
 from .object import ObjectItemResource, ObjectResource, ObjectUploader
 
 
@@ -49,6 +49,7 @@ class TextBlobResource(ObjectResource, TextBlobUploader):
     ItemResponseSchema = BlobItemResponseSchema
 
     @requires_authorization
+    @allow_api_key()
     def get(self):
         """
         ---
@@ -111,6 +112,7 @@ class TextBlobResource(ObjectResource, TextBlobUploader):
 
     @requires_authorization
     @requires_capabilities(Capabilities.adding_blobs)
+    @allow_api_key()
     def post(self):
         """
         ---
@@ -187,6 +189,7 @@ class TextBlobItemResource(ObjectItemResource):
         hooks.on_removed_text_blob(text_blob)
 
     @requires_authorization
+    @allow_api_key()
     def get(self, identifier):
         """
         ---
@@ -221,6 +224,7 @@ class TextBlobItemResource(ObjectItemResource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.removing_objects)
+    @allow_api_key()
     def delete(self, identifier):
         """
         ---

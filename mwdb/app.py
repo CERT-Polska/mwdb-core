@@ -196,6 +196,7 @@ def require_auth():
 
     g.auth_user = None
     g.auth_provider = None
+    g.auth_key = None
 
     if auth and auth.startswith("Bearer "):
         token = auth.split(" ", 1)[1]
@@ -204,7 +205,10 @@ def require_auth():
             g.auth_user, g.auth_provider = result
         # Not a session token? Maybe APIKey token
         if g.auth_user is None:
-            g.auth_user = APIKey.verify_token(token)
+            api_key = APIKey.verify_token(token)
+            if api_key is not None:
+                g.auth_key = api_key
+                g.auth_user = api_key.user
 
     if g.auth_user:
         if (

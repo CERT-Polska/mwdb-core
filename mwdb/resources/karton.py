@@ -13,6 +13,7 @@ from mwdb.schema.karton import (
 
 from . import (
     access_object,
+    allow_api_key,
     is_valid_uuid,
     load_schema,
     loads_schema,
@@ -24,6 +25,7 @@ from . import (
 
 class KartonObjectResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier):
         """
         ---
@@ -82,6 +84,7 @@ class KartonObjectResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.karton_reanalyze)
+    @allow_api_key()
     def post(self, type, identifier):
         """
         ---
@@ -144,6 +147,7 @@ class KartonObjectResource(Resource):
 
 class KartonAnalysisResource(Resource):
     @requires_authorization
+    @allow_api_key()
     def get(self, type, identifier, analysis_id):
         """
         ---
@@ -205,6 +209,7 @@ class KartonAnalysisResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.karton_assign)
+    @allow_api_key()
     def put(self, type, identifier, analysis_id):
         """
         ---
@@ -265,6 +270,7 @@ class KartonAnalysisResource(Resource):
 
     @requires_authorization
     @requires_capabilities(Capabilities.karton_unassign)
+    @allow_api_key()
     def delete(self, type, identifier, analysis_id):
         """
         ---

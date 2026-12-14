@@ -207,7 +207,8 @@ def require_auth():
         if g.auth_user is None:
             api_key = APIKey.verify_token(token)
             if api_key is not None:
-                g.auth_user, g.auth_key = api_key
+                g.auth_key = api_key
+                g.auth_user = api_key.user
 
     if g.auth_user:
         if (

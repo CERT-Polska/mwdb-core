@@ -1,5 +1,5 @@
 from .relations import *
-from .utils import random_name, rand_string
+from .utils import ShouldRaise, random_name, rand_string
 
 
 def test_adding_blobs(admin_session):
@@ -156,4 +156,64 @@ def test_blob_search_upload_count(admin_session):
 
     found_configs = users_session.search(f'tag:{tag} AND blob.upload_count:[* TO {len(test_users)}}}')
     assert len(found_configs) == 0
+
+
+def test_blob_reupload_with_identical_content_is_reused(admin_session):
+    testCase = RelationTestCase(admin_session)
+    Alice = testCase.new_user("Alice", capabilities=["reading_blobs", "adding_blobs"])
+    Bob = testCase.new_user("Bob", capabilities=["reading_blobs", "adding_blobs"])
+
+    # Blob identity is the SHA256 hash of the content itself, so uploading
+    # the same content re-uses the same object: within the "possession equals
+    # access" model the uploader then gets access to the existing blob
+    blob_content = "Blob content " + random_name()
+    alice_blob = Alice.session.add_blob(
+        None, blobname="Alice blob name", blobtype="inject", content=blob_content
+    )
+    bob_blob = Bob.session.add_blob(
+        None, blobname="Bob blob name", blobtype="other", content=blob_content
+    )
+
+    assert bob_blob["id"] == alice_blob["id"]
+    assert Bob.session.get_blob(alice_blob["id"])["content"] == blob_content
+
+
+def test_blob_reupload_doesnt_expose_parent_config(admin_session):
+    testCase = RelationTestCase(admin_session)
+    Alice = testCase.new_user(
+        "Alice", capabilities=["reading_blobs", "adding_blobs", "adding_configs"]
+    )
+    Bob = testCase.new_user("Bob", capabilities=["reading_blobs", "adding_blobs"])
+
+    # Alice uploads a config with an embedded blob:
+    # the blob becomes a child of her config
+    blob_content = "Blob content " + random_name()
+    config = Alice.session.add_config(
+        None,
+        "malwarex",
+        {
+            "raw_cfg": {
+                "in-blob": {
+                    "blob_name": "In blob name",
+                    "blob_type": "Blob type",
+                    "content": blob_content,
+                }
+            }
+        },
+    )
+    blob_id = config["cfg"]["raw_cfg"]["in-blob"]
+
+    # Bob re-uploads the identical blob content
+    # and gets access to the blob itself
+    bob_blob = Bob.session.add_blob(
+        None, blobname="Bob blob name", blobtype="inject", content=blob_content
+    )
+    assert bob_blob["id"] == blob_id
+
+    # ... but the re-used blob doesn't reveal its private parent: the config
+    # embedding it stays invisible and is not listed as a parent of the blob
+    assert Bob.session.get_blob(blob_id)["parents"] == []
+    with ShouldRaise(status_code=404):
+        Bob.session.get_config(config["id"])
+
 

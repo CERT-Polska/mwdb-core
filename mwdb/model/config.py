@@ -4,10 +4,21 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.hybrid import hybrid_property
 
 from mwdb.core.karton import send_config_to_karton
-from mwdb.core.util import config_decode, config_dhash, config_encode
+from mwdb.core.util import config_decode, config_dhash, config_encode, config_equal
 
 from . import db
 from .object import Object
+
+
+class ConfigContentMismatchError(Exception):
+    """
+    Raised when an existing object has the same dhash as the uploaded
+    configuration, but its stored contents are not semantically equal
+    to the uploaded configuration contents (e.g. a config_dhash collision
+    between structurally different cfg forms).
+    """
+
+    pass
 
 
 class Config(Object):
@@ -41,10 +52,19 @@ class Config(Object):
         tags=None,
     ):
         dhash = config_dhash(cfg)
+        encoded_cfg = config_encode(cfg)
+
+        def validate_existing(existing):
+            # For configurations, equality of contents must be checked
+            # as well: config_dhash alone is not sufficient, because it
+            # also collides for structurally different cfg forms
+            # (e.g. dict vs. list of key-value pairs).
+            if not config_equal(existing._cfg, encoded_cfg):
+                raise ConfigContentMismatchError
 
         cfg_obj = Config(
             dhash=dhash,
-            _cfg=config_encode(cfg),
+            _cfg=encoded_cfg,
             family=family,
             config_type=config_type or "static",
             share_3rd_party=share_3rd_party,
@@ -57,6 +77,7 @@ class Config(Object):
             share_with=share_with,
             analysis_id=analysis_id,
             tags=tags,
+            validate_existing=validate_existing,
         )
 
     def _send_to_karton(self, arguments: Dict[str, Any]):

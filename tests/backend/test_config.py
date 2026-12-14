@@ -1,5 +1,7 @@
+import hashlib
+
 from .relations import *
-from .utils import rand_string
+from .utils import ShouldRaise, rand_string
 
 
 def test_adding_config_with_inblobs(admin_session):
@@ -190,4 +192,134 @@ def test_config_search_upload_count(admin_session):
 
     found_configs = users_session.search(f'tag:{tag} AND config.upload_count:[* TO {len(test_users)}}}')
     assert len(found_configs) == 0
+
+
+def _sha256(text):
+    return hashlib.sha256(str(text).encode("utf-8")).hexdigest()
+
+
+def _config_pair_list(dict_value):
+    """
+    List-of-pairs form of a dict that has the same config_dhash as the
+    original dict: config_dhash({"x": 1}) == config_dhash([["x", sha256("1")]]).
+    """
+    return [[key, _sha256(dict_value[key])] for key in dict_value]
+
+
+def test_config_reupload_in_different_form_is_rejected(admin_session):
+    testCase = RelationTestCase(admin_session)
+    Alice = testCase.new_user("Alice", capabilities=["adding_configs"])
+
+    # Structurally different cfg forms that have the same config_dhash
+    # as the originally uploaded configuration
+    collisions = [
+        (
+            {"raw_cfg": {"x": 1, "y": "z"}},
+            {"raw_cfg": _config_pair_list({"x": 1, "y": "z"})},
+        ),
+        (
+            {"outer": {"inner": {"b": "c"}}},
+            {"outer": {"inner": _config_pair_list({"b": "c"})}},
+        ),
+    ]
+
+    for original, different_form in collisions:
+        Alice.session.add_config(None, "malwarex", original)
+
+        # The dhash refers to an existing object, but the uploaded form
+        # is not the same configuration: the re-use must be refused
+        with ShouldRaise(status_code=409):
+            Alice.session.add_config(None, "malwarex", different_form)
+
+
+def test_config_reupload_scalar_of_container_is_rejected(admin_session):
+    testCase = RelationTestCase(admin_session)
+    Alice = testCase.new_user("Alice", capabilities=["adding_configs"])
+
+    # Values [], {} and "[]" all have the same config_dhash,
+    # but they are different configurations
+    Alice.session.add_config(None, "malwarex", {"junk": []})
+
+    for different_form in ({"junk": "[]"}, {"junk": {}}):
+        with ShouldRaise(status_code=409):
+            Alice.session.add_config(None, "malwarex", different_form)
+
+
+def test_config_reupload_reordered_is_reused(admin_session):
+    testCase = RelationTestCase(admin_session)
+    Alice = testCase.new_user("Alice", capabilities=["adding_configs"])
+
+    config_json = {
+        "cnc": ["a.example", "b.example", "c.example"],
+        "swp": {"id": 1, "ver": 2},
+    }
+    config = Alice.session.add_config(None, "malwarex", config_json)
+
+    # Lists are hashed like multisets and dictionary keys are hashed
+    # non-orderwise, so this is the same configuration
+    reordered = {
+        "cnc": ["c.example", "a.example", "b.example"],
+        "swp": {"ver": 2, "id": 1},
+    }
+    reupload = Alice.session.add_config(None, "malwarex", reordered)
+    assert reupload["id"] == config["id"]
+
+
+def test_config_reupload_stringified_scalar_is_reused(admin_session):
+    testCase = RelationTestCase(admin_session)
+    Alice = testCase.new_user("Alice", capabilities=["adding_configs"])
+
+    # Scalar values are stringified during hashing, so 8080 and "8080"
+    # are considered the same configuration
+    config = Alice.session.add_config(None, "malwarex", {"port": 8080})
+    reupload = Alice.session.add_config(None, "malwarex", {"port": "8080"})
+    assert reupload["id"] == config["id"]
+
+
+def test_config_in_blob_list_form_is_not_reused(admin_session):
+    """
+    Regression test: 'in-blob' references are validated only in the
+    dictionary form. The list form below used to bypass that check and,
+    because it shares the same config_dhash with the dictionary form,
+    re-used the existing object: the uploader got access to someone
+    else's config and, by propagation, to the private blob embedded in it.
+    """
+    testCase = RelationTestCase(admin_session)
+    Alice = testCase.new_user(
+        "Alice", capabilities=["adding_blobs", "adding_configs"]
+    )
+    Mallory = testCase.new_user("Mallory", capabilities=["adding_configs"])
+
+    blob_content = "Blob content " + rand_string()
+    config = Alice.session.add_config(
+        None,
+        "malwarex",
+        {
+            "raw_cfg": {
+                "in-blob": {
+                    "blob_name": "In blob name",
+                    "blob_type": "Blob type",
+                    "content": blob_content,
+                }
+            }
+        },
+    )
+    blob_id = config["cfg"]["raw_cfg"]["in-blob"]
+
+    # Same config_dhash as Alice's config, but in a form that is not
+    # verified against the referenced blob
+    same_hash_form = {"raw_cfg": [["in-blob", _sha256(blob_id)]]}
+    with ShouldRaise(status_code=409):
+        Mallory.session.add_config(None, "malwarex", same_hash_form)
+
+    # The rejected upload doesn't give access to the existing object
+    # nor to the blob embedded in it
+    with ShouldRaise(status_code=404):
+        Mallory.session.get_config(config["id"])
+    with ShouldRaise(status_code=404):
+        Mallory.session.get_blob(blob_id)
+
+    # Alice's config is untouched
+    assert Alice.session.get_config(config["id"])["id"] == config["id"]
+
 

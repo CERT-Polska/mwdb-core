@@ -66,7 +66,8 @@ export function NewAPIKeyModal({ isOpen, onConfirm, onClose }: Props) {
                         Allow management API
                     </label>
                     <div style={{ fontSize: "smaller" }}>
-                        Allows this key to call management endpoints (profile management, settings)
+                        Allows this key to call management endpoints (profile
+                        management, settings)
                     </div>
                 </div>
             </form>

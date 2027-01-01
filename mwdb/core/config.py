@@ -83,6 +83,9 @@ class MWDBConfig(Config):
     # This value refers to whole upload request ('Content-Length' from request header)
     # Maximum file size is smaller than that by +/- 500 B
     max_upload_size = key(cast=int, required=False, default=None)
+    # Maximum size in bytes of a single non-file form field in multipart/form-data requests
+    # Default is 500000 (500 KB), matching Flask/Werkzeug's default MAX_FORM_MEMORY_SIZE
+    max_form_memory_size = key(cast=positive_int, required=False, default=500_000)
     # Folder for uploads
     uploads_folder = key(cast=path, required=False)
     # Should we break up the uploads into different folders for example:

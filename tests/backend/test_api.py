@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from dateutil.parser import parse
 
@@ -220,3 +222,32 @@ def test_user_delete(admin_session):
     assert len(comments) == 1
     assert comments[0]["comment"] == "random comment"
     assert comments[0]["author"] is None
+
+
+def test_max_form_memory_size(admin_session):
+    # Limit is set by the max_form_memory_size option (500 KB by default)
+    max_form_memory_size = int(os.environ.get("MWDB_MAX_FORM_MEMORY_SIZE", 500_000))
+    filename = rand_string()
+    file_content = rand_string()
+
+    # Non-file form field at the configured limit succeeds
+    within_limit_options = " " * (max_form_memory_size - 2) + "{}"
+    res = admin_session.session.post(
+        admin_session.mwdb_url + "/file",
+        files={
+            "file": (filename, file_content),
+            "options": (None, within_limit_options),
+        },
+    )
+    res.raise_for_status()
+
+    # Non-file form field exceeding max_form_memory_size is rejected with 413
+    oversized_options = " " * (max_form_memory_size - 1) + "{}"
+    res = admin_session.session.post(
+        admin_session.mwdb_url + "/file",
+        files={
+            "file": (filename, file_content),
+            "options": (None, oversized_options),
+        },
+    )
+    assert res.status_code == 413
